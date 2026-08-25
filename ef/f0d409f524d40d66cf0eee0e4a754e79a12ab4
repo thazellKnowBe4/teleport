@@ -1,0 +1,26 @@
+docs/pages/enroll-resources/database-access/enrollment/self-hosted/mongodb-self-hosted.mdx
+  s_984b9474ec330e::t_410a175359173b 95-113
+lib/srv/db/mongodb/connect.go
+  s_984b9474ec330e::t_00ef30c6cd4f6b 242-243,248
+lib/srv/db/mongodb/connect_test.go
+  s_984b9474ec330e::t_14607c34d5ab7d 29-31
+  s_984b9474ec330e::t_f667563a32c868 35-139
+lib/srv/db/mongodb/doc.go
+  s_984b9474ec330e::t_3140fe1bd6b52a 39-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "eff0d409f524d40d66cf0eee0e4a754e79a12ab4",
+  "prompts": {},
+  "sessions": {
+    "s_984b9474ec330e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2880cdee-7d57-4398-918c-73d559a664e0",
+        "model": "claude-opus-5"
+      },
+      "human_author": "thazell <thazell@knowbe4.com>"
+    }
+  }
+}
