@@ -36,6 +36,18 @@
 //     protocol: "mongodb"
 //     uri: "mongodb://mongo1:27017,mongo2:27017/?replicaSet=rs0&readPreference=secondary"
 //
+// The "readPreferenceTags" and "maxStalenessSeconds" modifiers are honored as
+// well, so a specific tagged member such as an analytics node can be targeted:
+//
+//   - name: "mongo-rs-analytics"
+//     protocol: "mongodb"
+//     uri: "mongodb://mongo1:27017,mongo2:27017/?replicaSet=rs0&readPreference=secondary&readPreferenceTags=nodeType:ANALYTICS"
+//
+// These only affect which member the proxy itself connects to. For a sharded
+// cluster the proxy connects to a mongos, and per-shard member targeting is
+// driven by the read preference on the client's own connection string, which is
+// relayed to mongos as part of each command.
+//
 // Command authorization
 // =====================
 // Each MongoDB command is executed in a particular database. Client commands

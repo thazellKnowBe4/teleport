@@ -26,8 +26,116 @@ import (
 
 	"github.com/gravitational/trace"
 	"github.com/stretchr/testify/require"
+	"go.mongodb.org/mongo-driver/mongo/address"
+	"go.mongodb.org/mongo-driver/mongo/description"
+	"go.mongodb.org/mongo-driver/tag"
 	"go.mongodb.org/mongo-driver/x/mongo/driver/dns"
 )
+
+func TestGetServerSelector(t *testing.T) {
+	const (
+		primaryAddr   = "mongo-primary:27017"
+		secondaryAddr = "mongo-secondary:27017"
+		analyticsAddr = "mongo-analytics:27017"
+		mongosAddr    = "mongos:27017"
+	)
+
+	replicaSet := description.Topology{
+		Kind: description.ReplicaSetWithPrimary,
+		Servers: []description.Server{
+			{
+				Addr: address.Address(primaryAddr),
+				Kind: description.RSPrimary,
+			},
+			{
+				Addr: address.Address(secondaryAddr),
+				Kind: description.RSSecondary,
+			},
+			{
+				Addr: address.Address(analyticsAddr),
+				Kind: description.RSSecondary,
+				Tags: tag.Set{{Name: "nodeType", Value: "ANALYTICS"}},
+			},
+		},
+	}
+	sharded := description.Topology{
+		Kind: description.Sharded,
+		Servers: []description.Server{
+			{
+				Addr: address.Address(mongosAddr),
+				Kind: description.Mongos,
+			},
+		},
+	}
+
+	tests := []struct {
+		desc      string
+		uri       string
+		topology  description.Topology
+		wantAddrs []string
+	}{
+		{
+			desc:      "no read preference defaults to primary",
+			uri:       "mongodb://mongo1:27017",
+			topology:  replicaSet,
+			wantAddrs: []string{primaryAddr},
+		},
+		{
+			desc:      "secondary without tags selects any secondary",
+			uri:       "mongodb://mongo1:27017/?readPreference=secondary",
+			topology:  replicaSet,
+			wantAddrs: []string{secondaryAddr, analyticsAddr},
+		},
+		{
+			desc:      "read preference tags select the tagged member",
+			uri:       "mongodb://mongo1:27017/?readPreference=secondary&readPreferenceTags=nodeType:ANALYTICS",
+			topology:  replicaSet,
+			wantAddrs: []string{analyticsAddr},
+		},
+		{
+			desc:      "unmatched read preference tags select nothing",
+			uri:       "mongodb://mongo1:27017/?readPreference=secondary&readPreferenceTags=nodeType:NONE",
+			topology:  replicaSet,
+			wantAddrs: nil,
+		},
+		{
+			desc:      "empty trailing tag set falls back to any secondary",
+			uri:       "mongodb://mongo1:27017/?readPreference=secondary&readPreferenceTags=nodeType:NONE&readPreferenceTags=",
+			topology:  replicaSet,
+			wantAddrs: []string{secondaryAddr, analyticsAddr},
+		},
+		{
+			desc:      "nearest with tags selects the tagged member",
+			uri:       "mongodb://mongo1:27017/?readPreference=nearest&readPreferenceTags=nodeType:ANALYTICS",
+			topology:  replicaSet,
+			wantAddrs: []string{analyticsAddr},
+		},
+		{
+			desc:      "read preference tags are ignored for sharded topologies",
+			uri:       "mongodb://mongo1:27017/?readPreference=secondary&readPreferenceTags=nodeType:ANALYTICS",
+			topology:  sharded,
+			wantAddrs: []string{mongosAddr},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.desc, func(t *testing.T) {
+			clientCfg, err := makeClientOptionsFromDatabaseURI(test.uri)
+			require.NoError(t, err)
+
+			selector, err := getServerSelector(clientCfg)
+			require.NoError(t, err)
+
+			selected, err := selector.SelectServer(test.topology, test.topology.Servers)
+			require.NoError(t, err)
+
+			var gotAddrs []string
+			for _, server := range selected {
+				gotAddrs = append(gotAddrs, string(server.Addr))
+			}
+			require.ElementsMatch(t, test.wantAddrs, gotAddrs)
+		})
+	}
+}
 
 func setDefaultDNSResolver(t *testing.T, resolver *dns.Resolver) {
 	t.Helper()

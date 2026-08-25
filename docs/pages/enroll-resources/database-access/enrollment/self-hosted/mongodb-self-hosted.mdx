@@ -92,6 +92,25 @@ connection string setting:
 $ --uri="mongodb://mongo1.example.com:27017,mongo2.example.com:27017/?replicaSet=rs0&readPreference=secondary"
 ```
 
+Teleport also respects the `readPreferenceTags` and `maxStalenessSeconds`
+modifiers, which let you target a specific tagged member such as a dedicated
+analytics node:
+
+```code
+$ --uri="mongodb://mongo1.example.com:27017,mongo2.example.com:27017/?replicaSet=rs0&readPreference=secondary&readPreferenceTags=nodeType:ANALYTICS"
+```
+
+Tag sets are tried in the order they appear, and the first set matching at least
+one member wins. Supply a trailing empty `readPreferenceTags=` to fall back to
+any eligible member when no tagged member is available.
+
+<Admonition type="note">
+When connecting to a sharded cluster, Teleport connects to a `mongos` router and
+`readPreferenceTags` in this URI has no effect on which shard member serves a
+read. Set the read preference on the client connection string instead, so that
+`mongos` applies it per shard.
+</Admonition>
+
 ### Create a Teleport user
 
 (!docs/pages/includes/database-access/create-user.mdx!)

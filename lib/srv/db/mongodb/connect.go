@@ -239,16 +239,13 @@ func makeClientOptionsFromDatabaseURI(uri string) (*options.ClientOptions, error
 // getServerSelector returns selector for picking the server to connect to,
 // which is mostly useful when connecting to a MongoDB replica set.
 //
-// It uses readPreference connection flag. Defaults to "primary".
+// It uses the readPreference connection flag along with its readPreferenceTags
+// and maxStalenessSeconds modifiers. Defaults to "primary".
 func getServerSelector(clientOptions *options.ClientOptions) (description.ServerSelector, error) {
 	if clientOptions.ReadPreference == nil {
 		return description.ReadPrefSelector(readpref.Primary()), nil
 	}
-	readPref, err := readpref.New(clientOptions.ReadPreference.Mode())
-	if err != nil {
-		return nil, trace.Wrap(err)
-	}
-	return description.ReadPrefSelector(readPref), nil
+	return description.ReadPrefSelector(clientOptions.ReadPreference), nil
 }
 
 // handshaker is Mongo driver no-op handshaker that doesn't send client
